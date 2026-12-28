@@ -28,7 +28,7 @@ jobs:
       - name: Install Python deps
         run: pip install -r requirements.txt
 
-      - name: Build with PyInstaller
+      - name: Build Linux with PyInstaller
         run: |
           pyinstaller --noconfirm --onefile --windowed \
             --name TMRufus-Linux \
@@ -47,3 +47,70 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/TMRufus-Linux
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Build Windows with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onefile --windowed `
+            --name TMRufus-Windows `
+            --add-data "pkexec_helper.py;." `
+            --add-data "logo.png;." `
+            app.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TMRufus-Windows
+          path: dist/TMRufus-Windows.exe
+
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/TMRufus-Windows.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Build macOS with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onefile --windowed \
+            --name TMRufus-macOS \
+            --add-data "pkexec_helper.py:." \
+            --add-data "logo.png:." \
+            app.py
+          ditto -c -k --sequesterRsrc --keepParent dist/TMRufus-macOS.app dist/TMRufus-macOS.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TMRufus-macOS
+          path: dist/TMRufus-macOS.zip
+
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/TMRufus-macOS.zip
